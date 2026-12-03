@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { AlertCircle, CheckCircle2, RefreshCw, X } from "lucide-react";
 import type {
   LearningPlanBundle,
@@ -34,14 +34,15 @@ import { Sidebar } from "./components/Sidebar";
 import { TopBar } from "./components/TopBar";
 import { OnboardingView } from "./components/OnboardingView";
 import { DashboardView } from "./components/DashboardView";
-import { CareerDiscoveryView } from "./components/CareerDiscoveryView";
-import { SkillGapView } from "./components/SkillGapView";
-import { RoadmapView } from "./components/RoadmapView";
-import { ProjectBuilderView } from "./components/ProjectBuilderView";
-import { OpportunitiesView } from "./components/OpportunitiesView";
-import { IdentityView } from "./components/IdentityView";
-import { InternshipsJobsView } from "./components/InternshipsJobsView";
-import { CareerAgentView } from "./components/CareerAgentView";
+
+const CareerDiscoveryView = lazy(() => import("./components/CareerDiscoveryView").then(m => ({ default: m.CareerDiscoveryView })));
+const SkillGapView = lazy(() => import("./components/SkillGapView").then(m => ({ default: m.SkillGapView })));
+const RoadmapView = lazy(() => import("./components/RoadmapView").then(m => ({ default: m.RoadmapView })));
+const ProjectBuilderView = lazy(() => import("./components/ProjectBuilderView").then(m => ({ default: m.ProjectBuilderView })));
+const OpportunitiesView = lazy(() => import("./components/OpportunitiesView").then(m => ({ default: m.OpportunitiesView })));
+const IdentityView = lazy(() => import("./components/IdentityView").then(m => ({ default: m.IdentityView })));
+const InternshipsJobsView = lazy(() => import("./components/InternshipsJobsView").then(m => ({ default: m.InternshipsJobsView })));
+const CareerAgentView = lazy(() => import("./components/CareerAgentView").then(m => ({ default: m.CareerAgentView })));
 
 interface ReassessOptions {
   targetOverride?: string;
@@ -750,154 +751,161 @@ export default function App() {
             </div>
           )}
 
-          {activeSection === "dashboard" && (
-            <DashboardView
-              state={state}
-              isSyncing={syncFeedback.status === "syncing"}
-              onReassessCareer={handleReassessCareer}
-              onNavigate={setActiveSection}
-              onAddSkill={handleAddSkill}
-              onRemoveSkill={handleRemoveSkill}
-              onToggleTask={toggleRoadmapTask}
-              onEditProfile={() => setEditingProfile(true)}
-            />
-          )}
+          <Suspense fallback={
+            <div className="ember-card rounded-xl p-16 text-center space-y-3">
+              <RefreshCw className="h-6 w-6 text-[#FF743D] animate-spin mx-auto" />
+              <p className="text-sm text-[#B9A69B]">Loading CareerOS module...</p>
+            </div>
+          }>
+            {activeSection === "dashboard" && (
+              <DashboardView
+                state={state}
+                isSyncing={syncFeedback.status === "syncing"}
+                onReassessCareer={handleReassessCareer}
+                onNavigate={setActiveSection}
+                onAddSkill={handleAddSkill}
+                onRemoveSkill={handleRemoveSkill}
+                onToggleTask={toggleRoadmapTask}
+                onEditProfile={() => setEditingProfile(true)}
+              />
+            )}
 
-          {activeSection === "discovery" && (
-            <CareerDiscoveryView
-              profile={state.profile}
-              assessment={state.discoveryAssessment}
-              recommendations={state.careerRecommendations}
-              useDemoMode={effectiveDemoMode}
-              isStale={isDiscoveryOutdated}
-              isSyncing={syncFeedback.status === "syncing"}
-              onReassessCareer={handleReassessCareer}
-              onSaveAssessment={saveDiscoveryAssessment}
-              onSaveRecommendations={setCareerRecommendations}
-              onSetTargetCareer={handleSetTargetFromDiscovery}
-              onEnableDemoMode={() => setPreferDemoMode(true)}
-              onNavigate={setActiveSection}
-            />
-          )}
+            {activeSection === "discovery" && (
+              <CareerDiscoveryView
+                profile={state.profile}
+                assessment={state.discoveryAssessment}
+                recommendations={state.careerRecommendations}
+                useDemoMode={effectiveDemoMode}
+                isStale={isDiscoveryOutdated}
+                isSyncing={syncFeedback.status === "syncing"}
+                onReassessCareer={handleReassessCareer}
+                onSaveAssessment={saveDiscoveryAssessment}
+                onSaveRecommendations={setCareerRecommendations}
+                onSetTargetCareer={handleSetTargetFromDiscovery}
+                onEnableDemoMode={() => setPreferDemoMode(true)}
+                onNavigate={setActiveSection}
+              />
+            )}
 
-          {activeSection === "roadmap" && (
-            <RoadmapView
-              profile={state.profile}
-              milestones={state.roadmap}
-              cadenceGoals={state.cadenceGoals}
-              useDemoMode={effectiveDemoMode}
-              isOutdated={isRoadmapOutdated}
-              recordedTarget={state.syncMeta?.roadmapTarget}
-              isSyncing={syncFeedback.status === "syncing"}
-              onReassessCareer={handleReassessCareer}
-              onSaveRoadmap={setRoadmap}
-              onToggleTask={toggleRoadmapTask}
-              onToggleMilestoneAll={toggleMilestoneAll}
-              onAddMilestone={addCustomMilestone}
-              onAddTask={addTaskToMilestone}
-              onRemoveMilestone={removeMilestone}
-              onAddCadenceGoal={addCadenceGoal}
-              onToggleCadenceGoal={toggleCadenceGoal}
-              onRemoveCadenceGoal={removeCadenceGoal}
-              onEnableDemoMode={() => setPreferDemoMode(true)}
-            />
-          )}
+            {activeSection === "roadmap" && (
+              <RoadmapView
+                profile={state.profile}
+                milestones={state.roadmap}
+                cadenceGoals={state.cadenceGoals}
+                useDemoMode={effectiveDemoMode}
+                isOutdated={isRoadmapOutdated}
+                recordedTarget={state.syncMeta?.roadmapTarget}
+                isSyncing={syncFeedback.status === "syncing"}
+                onReassessCareer={handleReassessCareer}
+                onSaveRoadmap={setRoadmap}
+                onToggleTask={toggleRoadmapTask}
+                onToggleMilestoneAll={toggleMilestoneAll}
+                onAddMilestone={addCustomMilestone}
+                onAddTask={addTaskToMilestone}
+                onRemoveMilestone={removeMilestone}
+                onAddCadenceGoal={addCadenceGoal}
+                onToggleCadenceGoal={toggleCadenceGoal}
+                onRemoveCadenceGoal={removeCadenceGoal}
+                onEnableDemoMode={() => setPreferDemoMode(true)}
+              />
+            )}
 
-          {activeSection === "skill-gap" && (
-            <SkillGapView
-              profile={state.profile}
-              report={state.skillGapReport}
-              learningPlan={state.learningPlan}
-              completedDailyKeys={state.completedDailyKeys}
-              completedChallengeIds={state.completedChallengeIds}
-              useDemoMode={effectiveDemoMode}
-              isSkillGapStale={isSkillGapOutdated}
-              isLearningPlanStale={isLearningPlanOutdated}
-              isSyncing={syncFeedback.status === "syncing"}
-              onReassessCareer={handleReassessCareer}
-              onSaveReport={setSkillGapReport}
-              onSaveLearningPlan={setLearningPlan}
-              onToggleDailyLearning={toggleDailyLearning}
-              onToggleChallengeComplete={toggleChallengeComplete}
-              onSetTargetCareer={handleSetTargetFromSkillGap}
-              onSyncDependentModules={handleSyncAfterSkillGap}
-              onClearGlobalSyncBanner={handleClearGlobalSyncBanner}
-              onMarkSkillLearned={handleAddSkill}
-              onEnableDemoMode={() => setPreferDemoMode(true)}
-              onNavigate={setActiveSection}
-            />
-          )}
+            {activeSection === "skill-gap" && (
+              <SkillGapView
+                profile={state.profile}
+                report={state.skillGapReport}
+                learningPlan={state.learningPlan}
+                completedDailyKeys={state.completedDailyKeys}
+                completedChallengeIds={state.completedChallengeIds}
+                useDemoMode={effectiveDemoMode}
+                isSkillGapStale={isSkillGapOutdated}
+                isLearningPlanStale={isLearningPlanOutdated}
+                isSyncing={syncFeedback.status === "syncing"}
+                onReassessCareer={handleReassessCareer}
+                onSaveReport={setSkillGapReport}
+                onSaveLearningPlan={setLearningPlan}
+                onToggleDailyLearning={toggleDailyLearning}
+                onToggleChallengeComplete={toggleChallengeComplete}
+                onSetTargetCareer={handleSetTargetFromSkillGap}
+                onSyncDependentModules={handleSyncAfterSkillGap}
+                onClearGlobalSyncBanner={handleClearGlobalSyncBanner}
+                onMarkSkillLearned={handleAddSkill}
+                onEnableDemoMode={() => setPreferDemoMode(true)}
+                onNavigate={setActiveSection}
+              />
+            )}
 
-          {activeSection === "projects" && (
-            <ProjectBuilderView
-              profile={state.profile}
-              skillGapReport={state.skillGapReport}
-              projects={state.projects}
-              githubChecklist={state.githubChecklist}
-              useDemoMode={effectiveDemoMode}
-              isOutdated={isProjectsOutdated}
-              recordedTarget={state.syncMeta?.projectsTarget}
-              isSyncing={syncFeedback.status === "syncing"}
-              onReassessCareer={handleReassessCareer}
-              onSaveProjects={setProjects}
-              onUpdateStatus={updateProjectStatus}
-              onUpdateNotes={updateProjectNotes}
-              onAddCustomProject={addCustomProject}
-              onToggleGithubChecklist={toggleGithubChecklist}
-              onEnableDemoMode={() => setPreferDemoMode(true)}
-            />
-          )}
+            {activeSection === "projects" && (
+              <ProjectBuilderView
+                profile={state.profile}
+                skillGapReport={state.skillGapReport}
+                projects={state.projects}
+                githubChecklist={state.githubChecklist}
+                useDemoMode={effectiveDemoMode}
+                isOutdated={isProjectsOutdated}
+                recordedTarget={state.syncMeta?.projectsTarget}
+                isSyncing={syncFeedback.status === "syncing"}
+                onReassessCareer={handleReassessCareer}
+                onSaveProjects={setProjects}
+                onUpdateStatus={updateProjectStatus}
+                onUpdateNotes={updateProjectNotes}
+                onAddCustomProject={addCustomProject}
+                onToggleGithubChecklist={toggleGithubChecklist}
+                onEnableDemoMode={() => setPreferDemoMode(true)}
+              />
+            )}
 
-          {activeSection === "opportunities" && (
-            <OpportunitiesView
-              profile={state.profile}
-              bookmarkedIds={state.bookmarkedOpportunityIds}
-              onToggleBookmark={toggleBookmarkOpportunity}
-            />
-          )}
+            {activeSection === "opportunities" && (
+              <OpportunitiesView
+                profile={state.profile}
+                bookmarkedIds={state.bookmarkedOpportunityIds}
+                onToggleBookmark={toggleBookmarkOpportunity}
+              />
+            )}
 
-          {activeSection === "identity" && (
-            <IdentityView
-              profile={state.profile}
-              projects={state.projects}
-              draft={state.identityDraft}
-              resumeData={state.resumeData}
-              interviewHistory={state.interviewFeedbackHistory}
-              useDemoMode={effectiveDemoMode}
-              isDraftOutdated={isIdentityOutdated}
-              recordedTarget={state.syncMeta?.identityTarget}
-              onSaveDraft={setIdentityDraft}
-              onSaveResumeData={setResumeData}
-              onAddInterviewFeedback={addInterviewFeedback}
-              onEnableDemoMode={() => setPreferDemoMode(true)}
-            />
-          )}
+            {activeSection === "identity" && (
+              <IdentityView
+                profile={state.profile}
+                projects={state.projects}
+                draft={state.identityDraft}
+                resumeData={state.resumeData}
+                interviewHistory={state.interviewFeedbackHistory}
+                useDemoMode={effectiveDemoMode}
+                isDraftOutdated={isIdentityOutdated}
+                recordedTarget={state.syncMeta?.identityTarget}
+                onSaveDraft={setIdentityDraft}
+                onSaveResumeData={setResumeData}
+                onAddInterviewFeedback={addInterviewFeedback}
+                onEnableDemoMode={() => setPreferDemoMode(true)}
+              />
+            )}
 
-          {activeSection === "jobs" && (
-            <InternshipsJobsView
-              profile={state.profile}
-              applications={state.jobApplications}
-              onAddApplication={addJobApplication}
-              onUpdateStatus={updateJobApplicationStatus}
-              onRemoveApplication={removeJobApplication}
-            />
-          )}
+            {activeSection === "jobs" && (
+              <InternshipsJobsView
+                profile={state.profile}
+                applications={state.jobApplications}
+                onAddApplication={addJobApplication}
+                onUpdateStatus={updateJobApplicationStatus}
+                onRemoveApplication={removeJobApplication}
+              />
+            )}
 
-          {activeSection === "agent" && (
-            <CareerAgentView
-              state={state}
-              useDemoMode={effectiveDemoMode}
-              hasStaleModules={hasStaleModules}
-              isSyncing={syncFeedback.status === "syncing"}
-              onReassessCareer={handleReassessCareer}
-              onSaveWeeklyPlan={setWeeklyActionPlan}
-              onToggleWeeklyItem={toggleWeeklyActionItem}
-              onAddMessage={addAgentMessage}
-              onClearMessages={clearAgentMessages}
-              onEnableDemoMode={() => setPreferDemoMode(true)}
-              onNavigate={setActiveSection}
-            />
-          )}
+            {activeSection === "agent" && (
+              <CareerAgentView
+                state={state}
+                useDemoMode={effectiveDemoMode}
+                hasStaleModules={hasStaleModules}
+                isSyncing={syncFeedback.status === "syncing"}
+                onReassessCareer={handleReassessCareer}
+                onSaveWeeklyPlan={setWeeklyActionPlan}
+                onToggleWeeklyItem={toggleWeeklyActionItem}
+                onAddMessage={addAgentMessage}
+                onClearMessages={clearAgentMessages}
+                onEnableDemoMode={() => setPreferDemoMode(true)}
+                onNavigate={setActiveSection}
+              />
+            )}
+          </Suspense>
         </main>
       </div>
     </div>
