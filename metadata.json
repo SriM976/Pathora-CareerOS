@@ -1,0 +1,8 @@
+{
+  "name": "Remix PATHORA",
+  "description": "From confusion to career clarity. An AI-powered Career Operating System for college students.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

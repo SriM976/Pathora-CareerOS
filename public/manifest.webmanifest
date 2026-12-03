@@ -1,0 +1,17 @@
+{
+  "name": "PATHORA — From Confusion to Career Clarity",
+  "short_name": "PATHORA",
+  "description": "An AI-powered Career Operating System for college students.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#101010",
+  "theme_color": "#101010",
+  "icons": [
+    {
+      "src": "/pathora-logo.png",
+      "sizes": "1254x1254",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
