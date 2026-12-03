@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Bookmark, Briefcase, Calendar, Info, Search, X } from "lucide-react";
 import { SAMPLE_OPPORTUNITIES, skillsMatch } from "../data/demoEngine";
 import type {
@@ -27,6 +27,17 @@ export function OpportunitiesView({
   >("all");
   const [selectedOpportunity, setSelectedOpportunity] =
     useState<OpportunityItem | null>(null);
+
+  useEffect(() => {
+    if (!selectedOpportunity) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setSelectedOpportunity(null);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [selectedOpportunity]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -87,8 +98,8 @@ export function OpportunitiesView({
       <p className="flex items-start gap-2 text-xs text-[#B9A69B]">
         <Info className="h-3.5 w-3.5 text-[#FF965F] shrink-0 mt-0.5" />
         <span>
-          <span className="text-[#FFF1E8] font-medium">Demo Data:</span>{" "}
-          External live job-board feeds are not connected in this MVP; every listing below is a labeled sample entry rather than a live external opening.
+          <span className="text-[#FFF1E8] font-medium">Sample Listings:</span>{" "}
+          External live job-board feeds are not connected in this MVP; every listing below is a clearly labeled sample listing for demonstration purposes rather than a live external opening.
         </span>
       </p>
 
@@ -131,7 +142,7 @@ export function OpportunitiesView({
           {(
             [
               { id: "all", label: "All Sources" },
-              { id: "demo", label: "Demo Data (6)" },
+              { id: "demo", label: "Sample Listings (6)" },
               { id: "verified-live", label: "Verified Live (0)" },
             ] as const
           ).map((src) => (
@@ -161,7 +172,7 @@ export function OpportunitiesView({
           </h3>
           <p className="text-sm text-[#B9A69B] max-w-md mx-auto">
             {sourceFilter === "verified-live"
-              ? "Verified live listings require an external partner API. Switch to Demo Data or All Sources to explore sample hackathons, ideathons, internships, and scholarships."
+              ? "Verified live listings require an external partner API. Switch to Sample Listings or All Sources to explore sample hackathons, ideathons, internships, and scholarships."
               : "Try clearing your search filter or switching categories."}
           </p>
           <button
@@ -192,7 +203,7 @@ export function OpportunitiesView({
                       {item.category} · {item.mode} ·{" "}
                       {item.sourceType === "verified-live"
                         ? "Verified Live"
-                        : "Demo Data"}
+                        : "Sample Listing (Demo)"}
                     </p>
                     <button
                       type="button"
@@ -271,7 +282,7 @@ export function OpportunitiesView({
               <div>
                 <p className="text-xs font-medium text-[#FFAA79]">
                   {selectedOpportunity.category} · {selectedOpportunity.mode} ·{" "}
-                  {selectedOpportunity.deadlineLabel} · Demo Data
+                  {selectedOpportunity.deadlineLabel} · Sample Listing (Demo)
                 </p>
                 <h3
                   id="opp-modal-title"

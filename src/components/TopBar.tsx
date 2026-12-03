@@ -6,6 +6,7 @@ interface TopBarProps {
   targetCareer: string;
   aiAvailable: boolean;
   useDemoMode: boolean;
+  isDemoProfile?: boolean;
   hasStaleModules?: boolean;
   isSyncing?: boolean;
   onReassessCareer?: () => void;
@@ -31,6 +32,7 @@ export function TopBar({
   targetCareer,
   aiAvailable,
   useDemoMode,
+  isDemoProfile = false,
   hasStaleModules = false,
   isSyncing = false,
   onReassessCareer,
@@ -77,6 +79,11 @@ export function TopBar({
         </div>
 
         <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          {isDemoProfile && (
+            <span className="inline-flex items-center px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-[#FF743D]/15 text-[#FFAA79] border border-[#FF743D]/40 whitespace-nowrap shrink-0">
+              SAMPLE DEMO PROFILE
+            </span>
+          )}
           {onReassessCareer && (hasStaleModules || isSyncing) && (
             <button
               type="button"

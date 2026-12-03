@@ -128,6 +128,11 @@ export function DashboardView({
       <section className="ember-card-hero rounded-xl p-6">
         <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
+            {state.isDemoProfile && (
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#FFAA79]">
+                SAMPLE DEMO PROFILE
+              </p>
+            )}
             <p className="text-xs text-[#B9A69B]">
               {profile.educationYear} · {profile.branch}
             </p>

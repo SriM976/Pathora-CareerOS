@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import {
   Bot,
   Briefcase,
@@ -6,7 +7,9 @@ import {
   FolderKanban,
   Gauge,
   GraduationCap,
+  LogOut,
   Map,
+  Sparkles,
   UserCheck,
   X,
 } from "lucide-react";
@@ -16,9 +19,12 @@ interface SidebarProps {
   activeSection: SectionId;
   onSelectSection: (section: SectionId) => void;
   profile: StudentProfile | null;
+  isDemoProfile?: boolean;
   mobileOpen: boolean;
   onCloseMobile: () => void;
   onEditProfile: () => void;
+  onExploreDemo?: () => void;
+  onExitDemo?: () => void;
 }
 
 const NAV_ITEMS: Array<{
@@ -41,10 +47,24 @@ export function Sidebar({
   activeSection,
   onSelectSection,
   profile,
+  isDemoProfile = false,
   mobileOpen,
   onCloseMobile,
   onEditProfile,
+  onExploreDemo,
+  onExitDemo,
 }: SidebarProps) {
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onCloseMobile();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [mobileOpen, onCloseMobile]);
+
   const handleSelect = (id: SectionId) => {
     onSelectSection(id);
     onCloseMobile();
@@ -105,7 +125,7 @@ export function Sidebar({
       </nav>
 
       {profile && (
-        <div className="p-3 border-t border-[#3B302B]">
+        <div className="p-3 border-t border-[#3B302B] space-y-2">
           <button
             type="button"
             onClick={() => {
@@ -114,6 +134,11 @@ export function Sidebar({
             }}
             className="w-full text-left px-3 py-2.5 rounded-lg bg-[#211B19] hover:bg-[#29211E] transition-colors border border-[#3B302B] hover:border-[#56453E] focus-visible:outline-2 focus-visible:outline-[#FF743D]"
           >
+            {isDemoProfile && (
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-[#FFAA79] mb-0.5 truncate">
+                SAMPLE DEMO PROFILE
+              </p>
+            )}
             <p className="text-xs font-semibold text-[#FFF1E8] truncate">
               {profile.name}
             </p>
@@ -121,6 +146,32 @@ export function Sidebar({
               {profile.targetCareer || profile.careerGoal}
             </p>
           </button>
+
+          {isDemoProfile && onExitDemo ? (
+            <button
+              type="button"
+              onClick={() => {
+                onExitDemo();
+                onCloseMobile();
+              }}
+              className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-[#3B302B] bg-[#171413] text-[#B9A69B] hover:text-[#FFF1E8] hover:bg-[#211B19] transition-colors whitespace-nowrap"
+            >
+              <LogOut className="h-3.5 w-3.5 text-[#FF743D]" />
+              <span>Exit Demo</span>
+            </button>
+          ) : !isDemoProfile && onExploreDemo ? (
+            <button
+              type="button"
+              onClick={() => {
+                onExploreDemo();
+                onCloseMobile();
+              }}
+              className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-[#FF743D]/30 bg-[#FF743D]/10 text-[#FFD0AE] hover:bg-[#FF743D]/20 transition-colors whitespace-nowrap"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-[#FFAA79]" />
+              <span>Explore Demo</span>
+            </button>
+          ) : null}
         </div>
       )}
     </div>
@@ -133,7 +184,12 @@ export function Sidebar({
       </aside>
 
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
+        <div
+          className="fixed inset-0 z-50 lg:hidden flex"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile navigation"
+        >
           <div
             className="fixed inset-0 bg-black/70"
             onClick={onCloseMobile}

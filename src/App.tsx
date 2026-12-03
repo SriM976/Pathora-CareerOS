@@ -105,6 +105,9 @@ export default function App() {
     addAgentMessage,
     clearAgentMessages,
     setPreferDemoMode,
+    enterDemoMode,
+    resetDemoMode,
+    exitDemoMode,
   } = usePathoraState();
 
   const [activeSection, setActiveSection] = useState<SectionId>("dashboard");
@@ -536,12 +539,46 @@ export default function App() {
     });
   };
 
+  const handleEnterDemo = useCallback(() => {
+    syncRunIdRef.current += 1;
+    lastSyncOptionsRef.current = null;
+    enterDemoMode();
+    setActiveSection("dashboard");
+    setEditingProfile(false);
+    setMobileNavOpen(false);
+    setSyncFeedback({ status: "idle", message: null });
+  }, [enterDemoMode]);
+
+  const handleResetDemo = useCallback(() => {
+    syncRunIdRef.current += 1;
+    lastSyncOptionsRef.current = null;
+    resetDemoMode();
+    setEditingProfile(false);
+    setSyncFeedback({
+      status: "success",
+      message: "Sample demo workspace restored to its initial state.",
+      updatedAt: new Date().toISOString(),
+    });
+  }, [resetDemoMode]);
+
+  const handleExitDemo = useCallback(() => {
+    syncRunIdRef.current += 1;
+    lastSyncOptionsRef.current = null;
+    exitDemoMode();
+    setActiveSection("dashboard");
+    setEditingProfile(false);
+    setMobileNavOpen(false);
+    setSyncFeedback({ status: "idle", message: null });
+  }, [exitDemoMode]);
+
   if (!state.profile || editingProfile) {
     return (
       <OnboardingView
         initialProfile={state.profile}
         isEditing={Boolean(state.profile)}
+        isDemoProfile={Boolean(state.isDemoProfile)}
         onComplete={handleOnboardingComplete}
+        onExploreDemo={handleEnterDemo}
         onCancel={state.profile ? () => setEditingProfile(false) : undefined}
       />
     );
@@ -553,9 +590,12 @@ export default function App() {
         activeSection={activeSection}
         onSelectSection={setActiveSection}
         profile={state.profile}
+        isDemoProfile={Boolean(state.isDemoProfile)}
         mobileOpen={mobileNavOpen}
         onCloseMobile={() => setMobileNavOpen(false)}
         onEditProfile={() => setEditingProfile(true)}
+        onExploreDemo={handleEnterDemo}
+        onExitDemo={handleExitDemo}
       />
 
       <div className="flex-1 min-w-0 flex flex-col ember-ambient-bg">
@@ -564,6 +604,7 @@ export default function App() {
           targetCareer={activeTarget}
           aiAvailable={aiAvailable}
           useDemoMode={effectiveDemoMode}
+          isDemoProfile={Boolean(state.isDemoProfile)}
           hasStaleModules={hasStaleModules}
           isSyncing={syncFeedback.status === "syncing"}
           onReassessCareer={handleReassessCareer}
@@ -573,6 +614,39 @@ export default function App() {
         />
 
         <main className="flex-1 px-4 sm:px-6 lg:px-10 py-6 sm:py-8 max-w-[1200px] w-full mx-auto">
+          {state.isDemoProfile && (
+            <div
+              role="region"
+              aria-label="Sample demo profile controls"
+              className="mb-5 rounded-xl px-4 py-3 border border-[#FF743D]/45 bg-[#211B19] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            >
+              <div className="min-w-0 space-y-0.5">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#FFAA79]">
+                  SAMPLE DEMO PROFILE
+                </p>
+                <p className="text-xs text-[#E4D6CD] leading-relaxed">
+                  Exploring a fictional student workspace ({state.profile.name}). Existing saved browser data is preserved separately and never overwritten.
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleResetDemo}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium ember-btn-secondary whitespace-nowrap"
+                >
+                  <RefreshCw className="h-3.5 w-3.5 text-[#FF743D]" />
+                  <span>Reset Demo</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExitDemo}
+                  className="px-3 py-1.5 rounded-lg text-xs font-semibold ember-btn-primary whitespace-nowrap"
+                >
+                  Exit Demo
+                </button>
+              </div>
+            </div>
+          )}
           {(syncFeedback.status !== "idle" || hasStaleModules) && (
             <div
               role="status"

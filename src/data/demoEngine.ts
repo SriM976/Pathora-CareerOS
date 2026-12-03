@@ -3033,3 +3033,252 @@ export function generateDemoAgentReply(
 
   return `[Demo Mode — Connected Profile Guidance]\n\nAs a ${profile.educationYear} ${profile.branch} student targeting ${target} (Goal: ${profile.careerGoal}), here is your live workspace snapshot:\n\n${contextSummary}\n\nYour strongest next move is to use your Weekly Action Plan on this page—every task links directly to your pending roadmap milestones, missing skills, active projects, and application tracker.`;
 }
+
+export function createEvaluatorDemoState(): PathoraState {
+  const now = new Date().toISOString();
+  const targetCareer = "Full-Stack Software Engineer";
+
+  const profile: StudentProfile = {
+    name: "Aarav Mehta",
+    educationYear: "3rd Year",
+    branch: "Computer Science & Engineering",
+    skills: [
+      "TypeScript",
+      "React",
+      "Python",
+      "SQL",
+      "HTML & CSS",
+      "Git & GitHub",
+    ],
+    interests: [
+      "Web Development",
+      "Applied AI & ML",
+      "Developer Tools",
+      "Open Source",
+    ],
+    careerGoal:
+      "Land a Full-Stack Software Engineer internship and ship two deployed production web apps.",
+    targetCareer,
+    onboardedAt: now,
+  };
+
+  const discoveryAssessment = scoreDiscoveryAssessment(
+    {
+      "iq-1": "a",
+      "iq-2": "a",
+      "iq-3": "a",
+      "iq-4": "a",
+    },
+    {
+      "aq-1": "a",
+      "aq-2": "b",
+      "aq-3": "b",
+      "aq-4": "b",
+    },
+    profile
+  );
+
+  const careerRecommendations = generateDemoCareerRecommendations(profile);
+  const skillGapReport = generateDemoSkillGap(profile, targetCareer);
+  const learningPlan = generateDemoLearningPlan(
+    profile,
+    targetCareer,
+    skillGapReport.missingSkills.map((m) => m.name)
+  );
+
+  const rawRoadmap = generateDemoRoadmap(profile, targetCareer);
+  const roadmap = rawRoadmap.map((milestone, mIdx) => {
+    if (mIdx === 0) {
+      return {
+        ...milestone,
+        tasks: milestone.tasks.map((t) => ({ ...t, completed: true })),
+      };
+    }
+    if (mIdx === 1) {
+      return {
+        ...milestone,
+        tasks: milestone.tasks.map((t, tIdx) => ({
+          ...t,
+          completed: tIdx === 0,
+        })),
+      };
+    }
+    return milestone;
+  });
+
+  const rawProjects = generateDemoProjects(profile, targetCareer);
+  const projects: PortfolioProject[] = rawProjects.map((proj, idx) => {
+    if (idx === 0) {
+      return {
+        ...proj,
+        status: "Completed",
+        notes:
+          "SAMPLE DEMO PROJECT — Deployed prototype with README walkthrough & smoke tests.",
+      };
+    }
+    if (idx === 1) {
+      return {
+        ...proj,
+        status: "In Progress",
+        notes:
+          "SAMPLE DEMO PROJECT — Implementing backend validation & unit tests.",
+      };
+    }
+    return proj;
+  });
+
+  const githubChecklist = DEFAULT_GITHUB_CHECKLIST.map((item, idx) => ({
+    ...item,
+    completed: idx < 3,
+  }));
+
+  const identityDraft = generateDemoIdentity(profile, projects, "Concise");
+  const resumeData = {
+    fullName: "Aarav Mehta (Sample Demo Profile)",
+    email: "aarav.mehta.demo@example.edu",
+    location: "Bengaluru, India",
+    links: "github.com/aarav-demo · linkedin.com/in/aarav-demo",
+    summary: identityDraft.elevatorPitch,
+    educationLine: `${profile.branch} — ${profile.educationYear}`,
+    coursework: profile.interests.join(", "),
+    experienceNotes:
+      "Web Lead, Campus Builders Club (Sample) — mentored 18 peers on Git workflows and TypeScript fundamentals.",
+  };
+
+  const interviewQuestion = getSampleInterviewQuestions(targetCareer)[1];
+  const sampleAnswer =
+    "On my deployed campus tracker project, I chose TypeScript with a relational SQL schema instead of schemaless JSON so API payloads stay validated end-to-end. Next, I am adding automated integration tests around auth edge cases.";
+  const interviewFeedbackHistory = [
+    generateDemoInterviewFeedback(
+      profile,
+      interviewQuestion.question,
+      sampleAnswer
+    ),
+  ];
+
+  const completedDailyKeys = learningPlan.dailyPlan
+    .slice(0, 2)
+    .map((d) => d.day);
+  const completedChallengeIds = learningPlan.challenges[0]
+    ? [learningPlan.challenges[0].id]
+    : [];
+
+  const skillsHash = [...profile.skills]
+    .map((s) => s.trim().toLowerCase())
+    .sort()
+    .join("|");
+  const interestsHash = [...profile.interests]
+    .map((i) => i.trim().toLowerCase())
+    .sort()
+    .join("|");
+  const profileSig = [
+    profile.educationYear,
+    profile.branch.trim().toLowerCase(),
+    profile.careerGoal.trim().toLowerCase(),
+    skillsHash,
+    interestsHash,
+    discoveryAssessment.completedAt,
+  ].join("::");
+
+  const draftState: PathoraState = {
+    profile,
+    discoveryAssessment,
+    careerRecommendations,
+    skillGapReport,
+    learningPlan,
+    completedChallengeIds,
+    completedDailyKeys,
+    roadmap,
+    cadenceGoals: [
+      {
+        id: "cg-w1",
+        label: "Complete 2 focused learning blocks and 1 practice challenge",
+        cadence: "Weekly",
+        completed: true,
+      },
+      {
+        id: "cg-m1",
+        label: "Ship 1 measurable portfolio deliverable and update GitHub README",
+        cadence: "Monthly",
+        completed: false,
+      },
+    ],
+    projects,
+    githubChecklist,
+    bookmarkedOpportunityIds: ["opp-1", "opp-3"],
+    identityDraft,
+    resumeData,
+    interviewFeedbackHistory,
+    jobApplications: [
+      {
+        id: "demo-app-1",
+        company: "Northstar Cloud Systems (Sample)",
+        roleTitle: "Software Engineering Intern",
+        status: "Applied",
+        sourceNote: "Sample Demo Entry",
+        deadlineOrDate: "Jan 15, 2027",
+        notes: "Sample application entry — attached portfolio & README link.",
+        updatedAt: now,
+      },
+      {
+        id: "demo-app-2",
+        company: "Meridian Labs (Sample)",
+        roleTitle: "Full-Stack Product Intern",
+        status: "Saved",
+        sourceNote: "Sample Demo Entry",
+        deadlineOrDate: "Jan 25, 2027",
+        notes: "Sample application entry — finish REST API tests before applying.",
+        updatedAt: now,
+      },
+    ],
+    weeklyActionPlan: null,
+    agentMessages: [],
+    preferDemoMode: true,
+    isDemoProfile: true,
+    syncMeta: {
+      recommendationsTarget: targetCareer,
+      recommendationsProfileHash: profileSig,
+      skillGapTarget: skillGapReport.targetCareer,
+      skillGapSkillsHash: skillsHash,
+      learningPlanTarget: learningPlan.targetCareer,
+      learningPlanSkillsHash: skillsHash,
+      roadmapTarget: targetCareer,
+      projectsTarget: targetCareer,
+      identityTarget: targetCareer,
+      weeklyPlanSignature: `${targetCareer}::${skillsHash}`,
+      staleModules: {},
+      lastSyncedAt: now,
+    },
+  };
+
+  const weeklyPlan = generateDemoWeeklyPlan(draftState);
+  if (weeklyPlan.items.length > 0) {
+    weeklyPlan.items[0] = { ...weeklyPlan.items[0], completed: true };
+  }
+  draftState.weeklyActionPlan = weeklyPlan;
+
+  const samplePrompt =
+    "What should I focus on this week based on my roadmap and applications?";
+  draftState.agentMessages = [
+    {
+      id: "demo-msg-u1",
+      role: "user",
+      content: samplePrompt,
+      timestamp: now,
+    },
+    {
+      id: "demo-msg-a1",
+      role: "assistant",
+      content: generateDemoAgentReply(
+        draftState,
+        samplePrompt,
+        `Sample Demo Profile: ${profile.name} (${profile.educationYear}, ${profile.branch}) targeting ${targetCareer}`
+      ),
+      timestamp: now,
+      mode: "demo",
+    },
+  ];
+
+  return draftState;
+}
+

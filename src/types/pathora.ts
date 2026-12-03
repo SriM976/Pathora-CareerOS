@@ -333,5 +333,6 @@ export interface PathoraState {
   weeklyActionPlan: WeeklyActionPlan | null;
   agentMessages: AgentMessage[];
   preferDemoMode: boolean;
+  isDemoProfile?: boolean;
   syncMeta?: SyncMeta;
 }

@@ -1,11 +1,13 @@
 import { useState } from "react";
-import { ArrowRight, Plus, Sparkles, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Compass, Plus, Sparkles, X } from "lucide-react";
 import type { EducationYear, StudentProfile } from "../types/pathora";
 
 interface OnboardingViewProps {
   initialProfile: StudentProfile | null;
   isEditing: boolean;
+  isDemoProfile?: boolean;
   onComplete: (profile: StudentProfile) => void;
+  onExploreDemo?: () => void;
   onCancel?: () => void;
 }
 
@@ -54,9 +56,12 @@ const GOAL_EXAMPLES = [
 export function OnboardingView({
   initialProfile,
   isEditing,
+  isDemoProfile = false,
   onComplete,
+  onExploreDemo,
   onCancel,
 }: OnboardingViewProps) {
+  const [showWelcomeChoice, setShowWelcomeChoice] = useState(!isEditing);
   const [name, setName] = useState(initialProfile?.name ?? "");
   const [educationYear, setEducationYear] = useState<EducationYear>(
     initialProfile?.educationYear ?? "2nd Year"
@@ -117,18 +122,6 @@ export function OnboardingView({
     }
     setInterestInput("");
     setErrors((prev) => ({ ...prev, interests: "" }));
-  };
-
-  const loadSampleStudent = () => {
-    setName("Aarav Mehta");
-    setEducationYear("2nd Year");
-    setBranch("Computer Science & Engineering");
-    setSkills(["Python", "HTML & CSS", "Git & GitHub", "SQL"]);
-    setInterests(["Web Development", "Applied AI & ML", "Product Strategy"]);
-    setCareerGoal(
-      "Land a Full-Stack Software Engineer internship by next summer and ship 2 deployed projects."
-    );
-    setErrors({});
   };
 
   const validateAndSubmit = (e: React.FormEvent) => {
@@ -196,14 +189,24 @@ export function OnboardingView({
           </div>
 
           <div className="flex items-center gap-3">
-            {!isEditing && (
+            {!isEditing && !showWelcomeChoice && (
               <button
                 type="button"
-                onClick={loadSampleStudent}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium ember-btn-secondary text-[#FFD0AE] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#FF743D]"
+                onClick={() => setShowWelcomeChoice(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium ember-btn-secondary text-[#B9A69B] hover:text-[#FFF1E8] whitespace-nowrap"
               >
-                <Sparkles className="h-3.5 w-3.5 text-[#FF965F]" />
-                <span>Fill Sample Profile</span>
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>Back</span>
+              </button>
+            )}
+            {isEditing && !isDemoProfile && onExploreDemo && (
+              <button
+                type="button"
+                onClick={onExploreDemo}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-[#FF743D]/35 bg-[#FF743D]/10 text-[#FFD0AE] hover:bg-[#FF743D]/20 transition-colors whitespace-nowrap"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-[#FFAA79]" />
+                <span>Explore Demo</span>
               </button>
             )}
             {isEditing && onCancel && (
@@ -218,12 +221,95 @@ export function OnboardingView({
           </div>
         </div>
 
+        {!isEditing && showWelcomeChoice ? (
+          <div className="mt-8 space-y-6">
+            <div className="space-y-1.5">
+              <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#FFF1E8] text-balance">
+                Welcome to PATHORA
+              </h1>
+              <p className="text-sm text-[#B9A69B]">
+                Explore a populated student workspace right away, or start fresh with your own profile.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+              <section className="ember-card-hero rounded-xl p-6 flex flex-col justify-between gap-5">
+                <div className="space-y-3">
+                  <p className="text-[11px] font-mono tracking-wide text-[#FFAA79]">
+                    SAMPLE DEMO PROFILE
+                  </p>
+                  <div>
+                    <h2 className="font-display text-lg font-semibold text-[#FFF1E8]">
+                      Explore Demo
+                    </h2>
+                    <p className="mt-1.5 text-sm text-[#E4D6CD] leading-relaxed">
+                      Load a complete fictional student profile (Aarav Mehta · 3rd Year CS targeting Full-Stack Software Engineer).
+                    </p>
+                  </div>
+                  <ul className="space-y-1.5 text-xs text-[#B9A69B] pt-1">
+                    <li>• Realistic sample skills, career matches &amp; interests</li>
+                    <li>• Pre-filled roadmap progress &amp; portfolio projects</li>
+                    <li>• All eight modules ready to test immediately</li>
+                  </ul>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => onExploreDemo?.()}
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold ember-btn-primary whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#FFF1E8]"
+                >
+                  <Sparkles className="h-4 w-4" />
+                  <span>Explore Demo</span>
+                </button>
+              </section>
+
+              <section className="ember-card rounded-xl p-6 flex flex-col justify-between gap-5">
+                <div className="space-y-3">
+                  <p className="text-[11px] font-mono tracking-wide text-[#8D7A70]">
+                    PERSONAL WORKSPACE
+                  </p>
+                  <div>
+                    <h2 className="font-display text-lg font-semibold text-[#FFF1E8]">
+                      Start Fresh
+                    </h2>
+                    <p className="mt-1.5 text-sm text-[#B9A69B] leading-relaxed">
+                      Begin normal onboarding without sample data and tailor PATHORA to your real goals.
+                    </p>
+                  </div>
+                  <ul className="space-y-1.5 text-xs text-[#B9A69B] pt-1">
+                    <li>• Enter your academic branch, skills &amp; interests</li>
+                    <li>• Build a clean personal skill gap &amp; roadmap</li>
+                    <li>• Saved privately in your browser</li>
+                  </ul>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowWelcomeChoice(false)}
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold ember-btn-secondary whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#FF743D]"
+                >
+                  <Compass className="h-4 w-4 text-[#FF743D]" />
+                  <span>Start Fresh</span>
+                </button>
+              </section>
+            </div>
+
+            <p className="text-xs text-[#8D7A70]">
+              Exploring the demo never overwrites existing browser data, and you can reset or exit Demo Mode at any time.
+            </p>
+          </div>
+        ) : (
         <form
           onSubmit={validateAndSubmit}
           noValidate
           className="mt-6 ember-card rounded-xl p-6 sm:p-7 space-y-5"
         >
           <div className="space-y-1.5">
+            {isEditing && isDemoProfile && (
+              <p className="text-[11px] font-mono text-[#FFAA79]">
+                SAMPLE DEMO PROFILE
+              </p>
+            )}
             <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#FFF1E8] text-balance">
               {isEditing
                 ? "Update your student profile"
@@ -545,6 +631,7 @@ export function OnboardingView({
             </button>
           </div>
         </form>
+        )}
       </div>
     </div>
   );

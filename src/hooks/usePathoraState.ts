@@ -22,6 +22,7 @@ import type {
   WeeklyActionPlan,
 } from "../types/pathora";
 import {
+  createEvaluatorDemoState,
   DEFAULT_GITHUB_CHECKLIST,
   generateDemoCareerRecommendations,
   generateDemoLearningPlan,
@@ -34,6 +35,8 @@ import {
 } from "../data/demoEngine";
 
 const STORAGE_KEY = "pathora_student_state_v1";
+const DEMO_STORAGE_KEY = "pathora_demo_profile_state_v1";
+const SESSION_DEMO_KEY = "pathora_active_demo_session";
 
 const DEFAULT_CADENCE_GOALS: CadenceGoal[] = [
   {
@@ -74,6 +77,7 @@ const DEFAULT_STATE: PathoraState = {
   weeklyActionPlan: null,
   agentMessages: [],
   preferDemoMode: false,
+  isDemoProfile: false,
   syncMeta: DEFAULT_SYNC_META,
 };
 
@@ -738,19 +742,48 @@ export function migratePathoraState(parsed: unknown): PathoraState {
     weeklyActionPlan: safeWeekly,
     agentMessages: safeMessages,
     preferDemoMode: Boolean(parsed.preferDemoMode),
+    isDemoProfile: Boolean(parsed.isDemoProfile),
     syncMeta: deriveSyncMeta(normalizedForMeta),
   };
 }
 
-function loadInitialState(): PathoraState {
+function loadStoredState(key: string): PathoraState | null {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_STATE;
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
     const parsed: unknown = JSON.parse(raw);
     return migratePathoraState(parsed);
   } catch {
-    return DEFAULT_STATE;
+    return null;
   }
+}
+
+function loadInitialState(): PathoraState {
+  // 1. Returning user with an existing saved profile always loads their real profile
+  const realState = loadStoredState(STORAGE_KEY);
+  if (realState && realState.profile && !realState.isDemoProfile) {
+    return { ...realState, isDemoProfile: false };
+  }
+
+  // 2. Only restore demo profile if explicitly active in the current tab session.
+  // Returning visitors / users in a fresh browser session will NEVER automatically load demo data.
+  try {
+    const isSessionDemoActive =
+      sessionStorage.getItem(SESSION_DEMO_KEY) === "true";
+    if (isSessionDemoActive) {
+      const demoState = loadStoredState(DEMO_STORAGE_KEY);
+      if (demoState && demoState.profile && demoState.isDemoProfile) {
+        return { ...demoState, isDemoProfile: true };
+      }
+    } else {
+      // Clean up any stale demo data from previous sessions
+      localStorage.removeItem(DEMO_STORAGE_KEY);
+    }
+  } catch {
+    // sessionStorage not available (e.g. privacy mode)
+  }
+
+  return realState ?? DEFAULT_STATE;
 }
 
 export interface BatchSyncPayload {
@@ -986,7 +1019,12 @@ export function usePathoraState() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (state.isDemoProfile) {
+        localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(state));
+      } else if (state.profile) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        localStorage.removeItem(DEMO_STORAGE_KEY);
+      }
     } catch {
       // Ignore storage quota errors gracefully
     }
@@ -994,6 +1032,11 @@ export function usePathoraState() {
 
   const saveProfile = useCallback(
     (profile: StudentProfile, seedInitialData = false) => {
+      try {
+        sessionStorage.removeItem(SESSION_DEMO_KEY);
+      } catch {
+        // ignore
+      }
       setState((prev) => {
         const nextTarget = profile.targetCareer || profile.careerGoal;
         const normalizedProfile: StudentProfile = {
@@ -1078,6 +1121,7 @@ export function usePathoraState() {
           return {
             ...prev,
             profile: normalizedProfile,
+            isDemoProfile: false,
             resumeData: defaultResume,
             careerRecommendations: recs,
             skillGapReport: gapReport,
@@ -1159,6 +1203,7 @@ export function usePathoraState() {
         return {
           ...prev,
           profile: normalizedProfile,
+          isDemoProfile: false,
           resumeData: defaultResume,
           skillGapReport: updatedSkillGap,
           weeklyActionPlan: shouldClearAutoWeeklyPlan
@@ -1813,6 +1858,39 @@ export function usePathoraState() {
     setState((prev) => ({ ...prev, preferDemoMode }));
   }, []);
 
+  const enterDemoMode = useCallback(() => {
+    try {
+      sessionStorage.setItem(SESSION_DEMO_KEY, "true");
+    } catch {
+      // Ignore
+    }
+    setState(createEvaluatorDemoState());
+  }, []);
+
+  const resetDemoMode = useCallback(() => {
+    try {
+      sessionStorage.setItem(SESSION_DEMO_KEY, "true");
+    } catch {
+      // Ignore
+    }
+    setState(createEvaluatorDemoState());
+  }, []);
+
+  const exitDemoMode = useCallback(() => {
+    try {
+      sessionStorage.removeItem(SESSION_DEMO_KEY);
+      localStorage.removeItem(DEMO_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+    const existingUser = loadStoredState(STORAGE_KEY);
+    if (existingUser && existingUser.profile) {
+      setState({ ...existingUser, isDemoProfile: false });
+    } else {
+      setState(DEFAULT_STATE);
+    }
+  }, []);
+
   return {
     state,
     saveProfile,
@@ -1852,5 +1930,8 @@ export function usePathoraState() {
     addAgentMessage,
     clearAgentMessages,
     setPreferDemoMode,
+    enterDemoMode,
+    resetDemoMode,
+    exitDemoMode,
   };
 }
