@@ -322,12 +322,40 @@ function createAiRateLimiter() {
 
 async function startServer() {
   const app = express();
+  const isProduction = process.env.NODE_ENV === "production";
+  const PRODUCTION_CSP = [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com data:",
+    "img-src 'self' data: blob:",
+    "connect-src 'self'",
+    "manifest-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join("; ");
+
   app.disable("x-powered-by");
+  // Trust the single immediate reverse proxy hop (e.g. Cloud Run ingress) so req.ip
+  // and req.secure honor proxy headers without allowing client X-Forwarded-For spoofing.
   app.set("trust proxy", 1);
 
-  app.use((_req, res, next) => {
+  app.use((req, res, next) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+
+    if (isProduction) {
+      res.setHeader("Content-Security-Policy", PRODUCTION_CSP);
+      // Emit HSTS only when HTTPS is guaranteed (direct TLS or verified X-Forwarded-Proto: https)
+      if (req.secure) {
+        res.setHeader(
+          "Strict-Transport-Security",
+          "max-age=31536000; includeSubDomains"
+        );
+      }
+    }
     next();
   });
 

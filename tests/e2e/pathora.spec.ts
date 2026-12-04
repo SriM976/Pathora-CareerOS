@@ -60,21 +60,59 @@ test("navigation through all eight CareerOS modules", async ({ page }) => {
   }
 });
 
-test("roadmap task completion interaction", async ({ page }) => {
+test("roadmap task completion and persistence after reload", async ({ page }) => {
   await page.locator("section:has-text('Explore Demo') button:has-text('Explore Demo')").click();
   await expect(page.locator("text=Welcome back, Aarav")).toBeVisible({ timeout: 15_000 });
 
   // Navigate to Roadmap
   await page.locator("aside nav button:has-text('Roadmap')").click();
-  await expect(page.locator("header h1:has-text('Roadmap')")).toBeVisible();
+  await expect(page.locator("main h2:has-text('Career Roadmap')")).toBeVisible();
 
-  // Click a task completion button if available
-  const taskButtons = page.locator("main button");
-  const count = await taskButtons.count();
-  if (count > 0) {
-    await taskButtons.first().click();
-  }
-  await expect(page.locator("header h1:has-text('Roadmap')")).toBeVisible();
+  // Read initial completed task count from progress summary
+  const summaryLocator = page.locator("main p:has-text('milestones complete')");
+  await expect(summaryLocator).toBeVisible();
+  const initialSummary = (await summaryLocator.textContent()) ?? "";
+  const initialMatch = initialSummary.match(/(\d+)\s+completed/);
+  expect(initialMatch).not.toBeNull();
+  const initialCompleted = Number(initialMatch![1]);
+
+  // Pick a pending task (span without line-through) inside milestone task lists
+  const pendingTaskButton = page
+    .locator("main section ul li button")
+    .filter({ has: page.locator("span:not(.line-through)") })
+    .first();
+  await expect(pendingTaskButton).toBeVisible();
+  const taskLabel = ((await pendingTaskButton.locator("span").textContent()) ?? "").trim();
+  expect(taskLabel.length).toBeGreaterThan(0);
+
+  // Toggle task to completed
+  await pendingTaskButton.click();
+
+  // Verify UI updated immediately
+  const toggledTaskSpan = page
+    .locator("main section ul li button")
+    .filter({ hasText: taskLabel })
+    .first()
+    .locator("span");
+  await expect(toggledTaskSpan).toHaveClass(/line-through/);
+  await expect(summaryLocator).toContainText(`${initialCompleted + 1} completed`);
+
+  // Reload page (restores active demo workspace from storage) and navigate back to Roadmap
+  await page.reload();
+  await expect(page.locator("text=Welcome back, Aarav")).toBeVisible({ timeout: 15_000 });
+  await page.locator("aside nav button:has-text('Roadmap')").click();
+  await expect(page.locator("main h2:has-text('Career Roadmap')")).toBeVisible();
+
+  // Verify the toggled task and completed count persisted across reload
+  const persistedTaskSpan = page
+    .locator("main section ul li button")
+    .filter({ hasText: taskLabel })
+    .first()
+    .locator("span");
+  await expect(persistedTaskSpan).toHaveClass(/line-through/);
+  await expect(page.locator("main p:has-text('milestones complete')")).toContainText(
+    `${initialCompleted + 1} completed`
+  );
 });
 
 test("AI failure and demo mode fallback", async ({ page }) => {
@@ -97,23 +135,40 @@ test("AI failure and demo mode fallback", async ({ page }) => {
   await expect(page.locator("text=Demo Mode").first()).toBeVisible();
 });
 
-test("mobile navigation at 390px viewport width", async ({ page }) => {
+test("mobile navigation across all eight modules at 390px viewport width", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator("section:has-text('Explore Demo') button:has-text('Explore Demo')").click();
   await expect(page.locator("text=Welcome back, Aarav")).toBeVisible({ timeout: 15_000 });
 
-  // Open mobile nav drawer via hamburger menu button in top bar
-  await page.locator("header button[aria-label='Open navigation menu']").click();
+  const mobileModules = [
+    { label: "Discover", mainHeading: "Discover" },
+    { label: "Roadmap", mainHeading: "Career Roadmap" },
+    { label: "Learn & Upskill", mainHeading: "Learn & Upskill" },
+    { label: "Build & Showcase", mainHeading: "Build & Showcase" },
+    { label: "Opportunities", mainHeading: "Opportunities" },
+    { label: "Professional Identity", mainHeading: "Professional Identity" },
+    { label: "Internships & Jobs", mainHeading: "Internships & Jobs" },
+    { label: "AI Career Agent", mainHeading: "AI Career Agent" },
+    { label: "Dashboard", mainHeading: "Welcome back, Aarav" },
+  ];
 
-  // Verify mobile navigation drawer dialog is visible
-  await expect(page.locator("div[role='dialog'][aria-label='Mobile navigation']")).toBeVisible();
+  for (const mod of mobileModules) {
+    // Open mobile nav drawer via hamburger menu button in top bar
+    await page.locator("header button[aria-label='Open navigation menu']").click();
+    const drawer = page.locator("div[role='dialog'][aria-label='Mobile navigation']");
+    await expect(drawer).toBeVisible();
 
-  // Click Opportunities in mobile nav
-  await page.locator("div[role='dialog'] nav button:has-text('Opportunities')").click();
+    // Select module inside mobile drawer
+    await drawer.locator(`nav button:has-text('${mod.label}')`).click();
+    await expect(drawer).toBeHidden();
 
-  // Wait for drawer to close
-  await expect(page.locator("div[role='dialog']")).toBeHidden();
-
-  // Verify Opportunities section loaded via main heading
-  await expect(page.locator("main h2:has-text('Opportunities')")).toBeVisible();
+    // Verify module main heading rendered and no horizontal overflow at 390px
+    await expect(page.locator(`main h2:has-text('${mod.mainHeading}')`)).toBeVisible({
+      timeout: 15_000,
+    });
+    const hasOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 1
+    );
+    expect(hasOverflow, `Horizontal overflow detected in mobile view: ${mod.label}`).toBe(false);
+  }
 });

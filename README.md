@@ -50,7 +50,7 @@ The application uses a TypeScript-based frontend and a server-side API for AI fu
 ## Running Locally
 
 Requirements:
-- Node.js 22 or later
+- Node.js 22.18+ (or 24+ LTS; tested on v22.23.5 — required for native TypeScript execution via `node server.ts`)
 - npm
 - Gemini API key for live AI functionality
 
