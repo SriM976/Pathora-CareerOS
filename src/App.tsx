@@ -33,7 +33,8 @@ import { generateDemoWeeklyPlan } from "./data/demoEngine";
 import { Sidebar } from "./components/Sidebar";
 import { TopBar } from "./components/TopBar";
 import { OnboardingView } from "./components/OnboardingView";
-import { DashboardView } from "./components/DashboardView";
+
+const DashboardView = lazy(() => import("./components/DashboardView").then(m => ({ default: m.DashboardView })));
 
 const CareerDiscoveryView = lazy(() => import("./components/CareerDiscoveryView").then(m => ({ default: m.CareerDiscoveryView })));
 const SkillGapView = lazy(() => import("./components/SkillGapView").then(m => ({ default: m.SkillGapView })));
